@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Edição</title>
+    <!-- Bibliotecas para editar o modelo.pdf e exibir a prévia como imagem -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .painel {
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+            width: 100%;
+            max-width: 440px;
+            border: 1px solid #e2e8f0;
+        }
+        h2 {
+            margin: 0 0 18px 0;
+            color: #0f172a;
+            font-size: 19px;
+            text-align: center;
+        }
+        .campo {
+            margin-bottom: 14px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        input[type="text"], select {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #0f172a;
+            background-color: #fff;
+        }
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #16a34a;
+            box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
+        }
+        .linha-dupla {
+            display: flex;
+            gap: 10px;
+        }
+        .campo-tratamento { flex: 1; }
+        .campo-nome { flex: 2.3; }
+        .campo-crm { flex: 2; }
+        .campo-uf { flex: 1; }
+
+        button.btn-gerar {
+            width: 100%;
+            padding: 14px;
+            background-color: #16a34a;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background 0.15s ease;
+        }
+        button.btn-gerar:hover {
+            background-color: #15803d;
+        }
+        button.btn-gerar:active {
+            background-color: #166534;
+        }
+        #status {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 12px;
+            min-height: 18px;
+        }
+
+        /* Área da prévia: começa totalmente oculta */
+        #area-previa {
+            display: none;
+            margin-top: 22px;
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        #area-previa p {
+            margin: 0 0 10px 0;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        #canvas-previa {
+            width: 100%;
+            height: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="painel">
+    <h2>Dados do Emitente</h2>
+
+    <div class="linha-dupla campo">
+        <div class="campo-tratamento">
+            <label for="sexo">Tratamento</label>
+            <select id="sexo">
+                <option value="M">DR.</option>
+                <option value="F">DRA.</option>
+            </select>
+        </div>
+        <div class="campo-nome">
+            <label for="nome">Nome</label>
+            <input type="text" id="nome" placeholder="Ex: Miguel Emanuel">
+        </div>
+    </div>
+
+    <div class="linha-dupla campo">
+        <div class="campo-crm">
+            <label for="crm">CRM</label>
+            <input type="text" id="crm" placeholder="Ex: 16628">
+        </div>
+        <div class="campo-uf">
+            <label for="uf">UF</label>
+            <input type="text" id="uf" placeholder="Ex: CE" maxlength="2">
+        </div>
+    </div>
+
+    <div class="campo">
+        <label for="endereco">Endereço</label>
+        <input type="text" id="endereco" placeholder="Ex: Rua Albuquerque de Jesus, 41">
+    </div>
+
+    <button type="button" class="btn-gerar" onclick="gerarPrevia()">GERAR PRÉVIA</button>
+    <div id="status"></div>
+</div>
+
+<!-- Só aparece depois de clicar no botão -->
+<div id="area-previa">
+    <p>Resultado no Modelo</p>
+    <canvas id="canvas-previa"></canvas>
+</div>
+
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    function formatarNome(texto) {
+        return texto
+            .trim()
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(p => p.charAt(0).toUpperCase() + p.slice(1))
+            .join(' ');
+    }
+
+    async function gerarPrevia() {
+        const status = document.getElementById('status');
+        const areaPrevia = document.getElementById('area-previa');
+        status.innerText = "Aplicando dados no modelo...";
+
+        try {
+            // 1. Carrega o modelo.pdf real do repositório
+            const resposta = await fetch('./modelo.pdf');
+            if (!resposta.ok) {
+                throw new Error("Não encontrei o arquivo modelo.pdf no repositório.");
+            }
+            const pdfBytesOriginais = await resposta.arrayBuffer();
+
+            // 2. Edita o PDF na memória
+            const pdfDoc = await PDFLib.PDFDocument.load(pdfBytesOriginais);
+            const pagina = pdfDoc.getPages()[0];
+            const { width, height } = pagina.getSize();
+
+            const sexo = document.getElementById('sexo').value;
+            const prefixo = sexo === 'F' ? 'DRA.' : 'DR.';
+            const nomeDigitado = document.getElementById('nome').value;
+            const nomeFormatado = nomeDigitado ? formatarNome(nomeDigitado) : 'Alan de Freitas Passos';
+            const nomeCompleto = `${prefixo} ${nomeFormatado}`;
+
+            const crm = document.getElementById('crm').value.trim() || '13244';
+            const uf = (document.getElementById('uf').value.trim() || 'MG').toUpperCase();
+            const textoCrm = `CRM - ${crm} - ${uf}`;
+
+            const endereco = document.getElementById('endereco').value.trim() || 'Rua Aquerber Aristides Saliba, 41 , Centro, Betim - MG - CEP 32600-20';
+
+            const fonteNegrito = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+            const fonteNormal = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+
+            // 3. Limpa apenas a área interna do quadro Identificação do Emitente
+            pagina.drawRectangle({
+                x: 42,
+                y: height - 195,
+                width: 255,
+                height: 85,
+                color: PDFLib.rgb(1, 1, 1),
+            });
+
+            // 4. Escreve os novos dados centralizados no quadro
+            const larguraNome = fonteNegrito.widthOfTextAtSize(nomeCompleto, 12.5);
+            const centroQuadro = 169;
+
+            pagina.drawText(nomeCompleto, {
+                x: Math.max(46, centroQuadro - (larguraNome / 2)),
+                y: height - 130,
+                size: 12.5,
+                font: fonteNegrito,
+                color: PDFLib.rgb(0, 0, 0),
+            });
+
+            const larguraCrm = fonteNegrito.widthOfTextAtSize(textoCrm, 9.5);
+            pagina.drawText(textoCrm, {
+                x: Math.max(46, centroQuadro - (larguraCrm / 2)),
+                y: height - 150,
+                size: 9.5,
+                font: fonteNegrito,
+                color: PDFLib.rgb(0.1, 0.1, 0.1),
+            });
+
+            // Quebra o endereço em até 2 linhas se for comprido para não sair da caixa
+            const palavras = endereco.split(' ');
+            let linha1 = '';
+            let linha2 = '';
+            for (const palavra of palavras) {
+                if ((linha1 + ' ' + palavra).trim().length <= 36) {
+                    linha1 = (linha1 + ' ' + palavra).trim();
+                } else {
+                    linha2 = (linha2 + ' ' + palavra).trim();
+                }
+            }
+
+            const larguraEnd1 = fonteNormal.widthOfTextAtSize(linha1, 9);
+            pagina.drawText(linha1, {
+                x: Math.max(46, centroQuadro - (larguraEnd1 / 2)),
+                y: height - 166,
+                size: 9,
+                font: fonteNormal,
+                color: PDFLib.rgb(0.15, 0.15, 0.15),
+            });
+
+            if (linha2) {
+                const larguraEnd2 = fonteNormal.widthOfTextAtSize(linha2, 9);
+                pagina.drawText(linha2, {
+                    x: Math.max(46, centroQuadro - (larguraEnd2 / 2)),
+                    y: height - 178,
+                    size: 9,
+                    font: fonteNormal,
+                    color: PDFLib.rgb(0.15, 0.15, 0.15),
+                });
+            }
+
+            // 5. Renderiza o PDF editado na tela sem baixar
+            const pdfEditadoBytes = await pdfDoc.save();
+            const loadingTask = pdfjsLib.getDocument({ data: pdfEditadoBytes });
+            const pdfRender = await loadingTask.promise;
+            const pageRender = await pdfRender.getPage(1);
+
+            const escala = 2; // Alta nitidez na tela do celular
+            const viewport = pageRender.getViewport({ scale: escala });
+            const canvas = document.getElementById('canvas-previa');
+            const context = canvas.getContext('2d');
+
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+
+            await pageRender.render({
+                canvasContext: context,
+                viewport: viewport
+            }).promise;
+
+            areaPrevia.style.display = 'block';
+            status.innerText = "Prévia atualizada abaixo.";
+        } catch (erro) {
+            console.error(erro);
+            status.innerText = "Erro: " + erro.message;
+        }
+    }
+</script>
+
+</body>
+</html>
