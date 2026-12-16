@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel - Gerador de PDF</title>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .painel {
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+            width: 100%;
+            max-width: 460px;
+            border: 1px solid #e2e8f0;
+        }
+        h2 {
+            margin: 0 0 18px 0;
+            color: #0f172a;
+            font-size: 20px;
+            text-align: center;
+        }
+        .campo {
+            margin-bottom: 14px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        input[type="text"], select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #0f172a;
+            background-color: #fff;
+        }
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #dc2626;
+        }
+        .linha-nome {
+            display: flex;
+            gap: 10px;
+        }
+        .linha-nome .campo-sexo {
+            flex: 1;
+            min-width: 115px;
+        }
+        .linha-nome .campo-nome {
+            flex: 2;
+        }
+        .linha-crm {
+            display: flex;
+            gap: 10px;
+        }
+        .linha-crm .campo-numero {
+            flex: 2;
+        }
+        .linha-crm .campo-uf {
+            flex: 1;
+        }
+        button.btn-gerar {
+            width: 100%;
+            padding: 14px;
+            background-color: #dc2626;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background-color 0.15s ease;
+        }
+        button.btn-gerar:hover {
+            background-color: #b91c1c;
+        }
+        button.btn-gerar:active {
+            background-color: #991b1b;
+        }
+        #status {
+            text-align: center;
+            font-size: 13px;
+            color: #475569;
+            margin-top: 12px;
+            min-height: 18px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="painel">
+    <h2>Dados do Documento</h2>
+
+    <div class="linha-nome">
+        <div class="campo campo-sexo">
+            <label for="sexo">Tratamento</label>
+            <select id="sexo">
+                <option value="M">Doutor</option>
+                <option value="F">Doutora</option>
+            </select>
+        </div>
+
+        <div class="campo campo-nome">
+            <label for="nome">Nome do Profissional</label>
+            <input type="text" id="nome" placeholder="Ex: João da Silva">
+        </div>
+    </div>
+
+    <div class="linha-crm">
+        <div class="campo campo-numero">
+            <label for="numeroCrm">Número do CRM</label>
+            <input type="text" id="numeroCrm" placeholder="Ex: 123456">
+        </div>
+
+        <div class="campo campo-uf">
+            <label for="uf">UF</label>
+            <input type="text" id="uf" placeholder="Ex: RJ" maxlength="2">
+        </div>
+    </div>
+
+    <div class="campo">
+        <label for="endereco">Endereço</label>
+        <input type="text" id="endereco" placeholder="Ex: Rua das Flores, 123 - Centro">
+    </div>
+
+    <button type="button" class="btn-gerar" onclick="gerarPDF()">Gerar PDF</button>
+    <div id="status"></div>
+</div>
+
+<script>
+    // Deixa a primeira letra de cada palavra maiúscula
+    function capitalizarNome(texto) {
+        return texto
+            .trim()
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(palavra => palavra.charAt(0).toUpperCase() + palavra.slice(1))
+            .join(' ');
+    }
+
+    async function gerarPDF() {
+        const status = document.getElementById('status');
+        status.innerText = "Gerando PDF...";
+
+        try {
+            const resposta = await fetch('./modelo.pdf');
+            if (!resposta.ok) {
+                throw new Error("Não foi possível carregar o modelo.pdf.");
+            }
+            const pdfBytesOriginais = await resposta.arrayBuffer();
+
+            const pdfDoc = await PDFLib.PDFDocument.load(pdfBytesOriginais);
+            const primeiraPagina = pdfDoc.getPages()[0];
+
+            const sexo = document.getElementById('sexo').value;
+            const prefixo = sexo === 'F' ? 'DRA.' : 'DR.';
+            const nomeFormatado = capitalizarNome(document.getElementById('nome').value);
+            const tituloCompleto = nomeFormatado ? `${prefixo} ${nomeFormatado}` : prefixo;
+
+            const numeroCrm = document.getElementById('numeroCrm').value.trim();
+            const uf = document.getElementById('uf').value.trim().toUpperCase();
+            const endereco = document.getElementById('endereco').value.trim();
+
+            const linhaCrm = uf
+                ? `CRM-${uf}${numeroCrm ? ' ' + numeroCrm : ''}`
+                : numeroCrm;
+
+            const tamanhoFonte = 11;
+
+            // Ajuste X e Y conforme a posição exata no seu modelo.pdf
+            if (tituloCompleto) {
+                primeiraPagina.drawText(tituloCompleto, { x: 100, y: 200, size: tamanhoFonte });
+            }
+            if (linhaCrm) {
+                primeiraPagina.drawText(linhaCrm, { x: 100, y: 185, size: tamanhoFonte });
+            }
+            if (endereco) {
+                primeiraPagina.drawText(endereco, { x: 100, y: 170, size: tamanhoFonte });
+            }
+
+            const pdfGeradoBytes = await pdfDoc.save();
+            const blob = new Blob([pdfGeradoBytes], { type: 'application/pdf' });
+            const urlDownload = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = urlDownload;
+            link.download = 'documento_gerado.pdf';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(urlDownload);
+
+            status.innerText = "PDF gerado! Confira seus downloads.";
+        } catch (erro) {
+            console.error(erro);
+            status.innerText = "Erro: " + erro.message;
+        }
+    }
+</script>
+
+</body>
+</html>
