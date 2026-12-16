@@ -1,3 +1,4 @@
+Aqui está o código index.html completo com todas essas alterações já implantadas (letras maiores no padrão do modelo original, espaçamento ajustado e download automático liberado):
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -196,7 +197,7 @@
         <input type="text" id="cep" maxlength="10" placeholder="Ex: 32600-20">
     </div>
 
-    <button type="button" class="btn-gerar" onclick="gerarPrevia()">GERAR PRÉVIA</button>
+    <button type="button" class="btn-gerar" onclick="gerarPrevia()">GERAR E BAIXAR PDF</button>
     <div id="status"></div>
 </div>
 
@@ -261,7 +262,7 @@
             const uf = (document.getElementById('uf').value.trim() || 'MG').toUpperCase();
             const textoCrm = `CRM - ${crm} - ${uf}`;
 
-            // 3. Rua + Número (monta igual ao original: "Rua ..., 41 ,")
+            // 3. Rua + Número
             let rua = document.getElementById('rua').value.trim();
             if (rua) {
                 rua = formatarTextoCapitalizado(rua);
@@ -274,7 +275,7 @@
             const numero = document.getElementById('numero').value.trim() || '41';
             const linhaEndereco1 = `${rua}, ${numero} ,`;
 
-            // 4. Bairro + Cidade + UF + CEP (monta igual ao original: "Centro, Betim - MG - CEP 32600-20")
+            // 4. Bairro + Cidade + UF + CEP
             const bairroRaw = document.getElementById('bairro').value.trim();
             const cidadeRaw = document.getElementById('cidade').value.trim();
             const cepRaw = document.getElementById('cep').value.trim();
@@ -292,9 +293,9 @@
             const centroX = width * 0.295;
             const larguraInternaMax = width * 0.415;
 
-            // Desenha o Nome na parte superior da caixa
+            // Desenha o Nome na parte superior da caixa (tamanho aumentado)
             const yNome = height * 0.822;
-            const tamNome = ajustarFonteParaCaber(fonteNegrito, nomeCompleto, width * 0.024, width * 0.014, larguraInternaMax);
+            const tamNome = ajustarFonteParaCaber(fonteNegrito, nomeCompleto, width * 0.0285, width * 0.017, larguraInternaMax);
             const largNome = fonteNegrito.widthOfTextAtSize(nomeCompleto, tamNome);
 
             pagina.drawText(nomeCompleto, {
@@ -306,9 +307,9 @@
             });
 
             // Desenha o bloquinho unido (CRM + Rua/Número + Bairro/Cidade/UF/CEP)
-            const tamBlocoInferior = width * 0.016;
-            const entrelinha = width * 0.021;
-            const yCrm = height * 0.785;
+            const tamBlocoInferior = width * 0.0195;
+            const entrelinha = width * 0.0245;
+            const yCrm = height * 0.783;
             const yEnd1 = yCrm - entrelinha;
             const yEnd2 = yEnd1 - entrelinha;
 
@@ -323,7 +324,7 @@
                     fonteNegrito,
                     item.texto,
                     tamBlocoInferior,
-                    width * 0.0105,
+                    width * 0.0115,
                     larguraInternaMax
                 );
                 const largTexto = fonteNegrito.widthOfTextAtSize(item.texto, tamAjustado);
@@ -337,8 +338,15 @@
                 });
             }
 
-            // Renderiza a prévia na tela sem baixar
+            // Salva e inicia o download automático do PDF
             const pdfEditadoBytes = await pdfDoc.save();
+            const blob = new Blob([pdfEditadoBytes], { type: 'application/pdf' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Receituario_${nomeFormatado.replace(/\s+/g, '_')}.pdf`;
+            link.click();
+
+            // Renderiza também a prévia na tela
             const pdfRender = await pdfjsLib.getDocument({ data: pdfEditadoBytes }).promise;
             const pageRender = await pdfRender.getPage(1);
 
@@ -355,7 +363,7 @@
             }).promise;
 
             areaPrevia.style.display = 'block';
-            status.innerText = "Prévia atualizada abaixo.";
+            status.innerText = "PDF gerado e baixado com sucesso!";
         } catch (erro) {
             console.error(erro);
             status.innerText = "Erro: " + erro.message;
@@ -365,3 +373,4 @@
 
 </body>
 </html>
+
