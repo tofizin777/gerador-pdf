@@ -1,10 +1,9 @@
-Aqui está o código index.html completo com todas essas alterações já implantadas (letras maiores no padrão do modelo original, espaçamento ajustado e download automático liberado):
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel de Edição</title>
+    <title>Emitente</title>
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
@@ -23,21 +22,15 @@ Aqui está o código index.html completo com todas essas alterações já implan
         }
         .painel {
             background: #ffffff;
-            padding: 24px;
+            padding: 22px;
             border-radius: 14px;
             box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
             width: 100%;
             max-width: 440px;
             border: 1px solid #e2e8f0;
         }
-        h2 {
-            margin: 0 0 18px 0;
-            color: #0f172a;
-            font-size: 19px;
-            text-align: center;
-        }
         .campo {
-            margin-bottom: 13px;
+            margin-bottom: 12px;
         }
         label {
             display: block;
@@ -90,23 +83,15 @@ Aqui está o código index.html completo com todas essas alterações já implan
             font-size: 16px;
             font-weight: 700;
             cursor: pointer;
-            margin-top: 8px;
+            margin-top: 6px;
             transition: background 0.15s ease;
         }
         button.btn-gerar:hover { background-color: #15803d; }
         button.btn-gerar:active { background-color: #166534; }
 
-        #status {
-            text-align: center;
-            font-size: 13px;
-            color: #64748b;
-            margin-top: 12px;
-            min-height: 18px;
-        }
-
         #area-previa {
             display: none;
-            margin-top: 22px;
+            margin-top: 20px;
             width: 100%;
             max-width: 440px;
             background: #ffffff;
@@ -114,15 +99,6 @@ Aqui está o código index.html completo com todas essas alterações já implan
             border-radius: 14px;
             box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
             border: 1px solid #e2e8f0;
-            text-align: center;
-        }
-        #area-previa p {
-            margin: 0 0 10px 0;
-            font-size: 12px;
-            font-weight: 700;
-            color: #475569;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
         }
         #canvas-previa {
             width: 100%;
@@ -131,14 +107,64 @@ Aqui está o código index.html completo com todas essas alterações já implan
             border-radius: 6px;
             display: block;
         }
+
+        /* Caixa de confirmação Sim / Não */
+        .modal-fundo {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 999;
+        }
+        .modal-caixa {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 22px;
+            width: 100%;
+            max-width: 340px;
+            text-align: center;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+        }
+        .modal-pergunta {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 18px 0;
+        }
+        .modal-botoes {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-nao {
+            flex: 1;
+            padding: 12px;
+            background: #e2e8f0;
+            color: #0f172a;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-sim {
+            flex: 1;
+            padding: 12px;
+            background: #16a34a;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
 
 <div class="painel">
-    <h2>Dados do Emitente</h2>
-
-    <!-- 1. Título e Nome -->
     <div class="linha-dupla campo">
         <div class="campo-tratamento">
             <label for="sexo">Título</label>
@@ -149,65 +175,73 @@ Aqui está o código index.html completo com todas essas alterações já implan
         </div>
         <div class="campo-nome">
             <label for="nome">Nome</label>
-            <input type="text" id="nome" maxlength="42" placeholder="Ex: Alan de Freitas Passos">
+            <input type="text" id="nome" maxlength="42">
         </div>
     </div>
 
     <hr class="divisor-bloco">
 
-    <!-- 2. CRM e UF -->
     <div class="linha-dupla campo">
         <div class="campo-crm">
             <label for="crm">CRM</label>
-            <input type="text" id="crm" maxlength="12" placeholder="Ex: 13244">
+            <input type="text" id="crm" maxlength="12">
         </div>
         <div class="campo-uf">
             <label for="uf">UF</label>
-            <input type="text" id="uf" maxlength="2" placeholder="Ex: MG">
+            <input type="text" id="uf" maxlength="2">
         </div>
     </div>
 
-    <!-- 3. Rua e Número -->
     <div class="linha-dupla campo">
         <div class="campo-rua">
             <label for="rua">Rua</label>
-            <input type="text" id="rua" maxlength="42" placeholder="Ex: Rua Aquerber Aristides Saliba">
+            <input type="text" id="rua" maxlength="42">
         </div>
         <div class="campo-numero">
             <label for="numero">Número</label>
-            <input type="text" id="numero" maxlength="8" placeholder="Ex: 41">
+            <input type="text" id="numero" maxlength="8">
         </div>
     </div>
 
-    <!-- 4. Bairro e Cidade -->
     <div class="linha-dupla campo">
         <div class="campo-bairro">
             <label for="bairro">Bairro</label>
-            <input type="text" id="bairro" maxlength="25" placeholder="Ex: Centro">
+            <input type="text" id="bairro" maxlength="25">
         </div>
         <div class="campo-cidade">
             <label for="cidade">Cidade</label>
-            <input type="text" id="cidade" maxlength="25" placeholder="Ex: Betim">
+            <input type="text" id="cidade" maxlength="25">
         </div>
     </div>
 
-    <!-- 5. CEP -->
     <div class="campo">
         <label for="cep">CEP</label>
-        <input type="text" id="cep" maxlength="10" placeholder="Ex: 32600-20">
+        <input type="text" id="cep" maxlength="10">
     </div>
 
-    <button type="button" class="btn-gerar" onclick="gerarPrevia()">GERAR E BAIXAR PDF</button>
-    <div id="status"></div>
+    <button type="button" class="btn-gerar" onclick="gerarPrevia()">GERAR PDF</button>
 </div>
 
 <div id="area-previa">
-    <p>Resultado no Modelo</p>
     <canvas id="canvas-previa"></canvas>
+</div>
+
+<!-- Pergunta Sim ou Não para baixar -->
+<div id="modal-download" class="modal-fundo">
+    <div class="modal-caixa">
+        <p class="modal-pergunta">Deseja baixar o arquivo agora?</p>
+        <div class="modal-botoes">
+            <button type="button" class="btn-nao" onclick="fecharModal()">NÃO</button>
+            <button type="button" class="btn-sim" onclick="baixarPdfConfirmado()">SIM</button>
+        </div>
+    </div>
 </div>
 
 <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    let ultimoPdfBytes = null;
+    let ultimoNomeArquivo = 'Receituario.pdf';
 
     function formatarTextoCapitalizado(texto) {
         const particulas = new Set(['de', 'da', 'do', 'dos', 'das', 'e']);
@@ -231,19 +265,33 @@ Aqui está o código index.html completo com todas essas alterações já implan
         return tamanho;
     }
 
+    function fecharModal() {
+        document.getElementById('modal-download').style.display = 'none';
+    }
+
+    function baixarPdfConfirmado() {
+        if (!ultimoPdfBytes) return;
+        const blob = new Blob([ultimoPdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = ultimoNomeArquivo;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        fecharModal();
+    }
+
     async function gerarPrevia() {
-        const status = document.getElementById('status');
         const areaPrevia = document.getElementById('area-previa');
-        status.innerText = "Aplicando dados no modelo...";
 
         try {
             let resposta = await fetch('./Modelo.pdf?v=' + Date.now());
             if (!resposta.ok) {
                 resposta = await fetch('./modelo.pdf?v=' + Date.now());
             }
-            if (!resposta.ok) {
-                throw new Error("Não encontrei o arquivo Modelo.pdf no repositório.");
-            }
+            if (!resposta.ok) return;
 
             const pdfBytesOriginais = await resposta.arrayBuffer();
             const pdfDoc = await PDFLib.PDFDocument.load(pdfBytesOriginais);
@@ -289,11 +337,10 @@ Aqui está o código index.html completo com todas essas alterações já implan
             const fonteNegrito = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
             const corTexto = PDFLib.rgb(0.06, 0.06, 0.06);
 
-            // Centro e largura útil da caixa "IDENTIFICAÇÃO DO EMITENTE"
             const centroX = width * 0.295;
             const larguraInternaMax = width * 0.415;
 
-            // Desenha o Nome na parte superior da caixa (tamanho aumentado)
+            // Nome
             const yNome = height * 0.822;
             const tamNome = ajustarFonteParaCaber(fonteNegrito, nomeCompleto, width * 0.0285, width * 0.017, larguraInternaMax);
             const largNome = fonteNegrito.widthOfTextAtSize(nomeCompleto, tamNome);
@@ -306,7 +353,7 @@ Aqui está o código index.html completo com todas essas alterações já implan
                 color: corTexto,
             });
 
-            // Desenha o bloquinho unido (CRM + Rua/Número + Bairro/Cidade/UF/CEP)
+            // CRM + Endereço
             const tamBlocoInferior = width * 0.0195;
             const entrelinha = width * 0.0245;
             const yCrm = height * 0.783;
@@ -338,16 +385,12 @@ Aqui está o código index.html completo com todas essas alterações já implan
                 });
             }
 
-            // Salva e inicia o download automático do PDF
-            const pdfEditadoBytes = await pdfDoc.save();
-            const blob = new Blob([pdfEditadoBytes], { type: 'application/pdf' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = `Receituario_${nomeFormatado.replace(/\s+/g, '_')}.pdf`;
-            link.click();
+            // Guarda o PDF pronto na memória
+            ultimoPdfBytes = await pdfDoc.save();
+            ultimoNomeArquivo = `Receituario_${nomeFormatado.replace(/\s+/g, '_')}.pdf`;
 
-            // Renderiza também a prévia na tela
-            const pdfRender = await pdfjsLib.getDocument({ data: pdfEditadoBytes }).promise;
+            // Renderiza a prévia na tela
+            const pdfRender = await pdfjsLib.getDocument({ data: ultimoPdfBytes }).promise;
             const pageRender = await pdfRender.getPage(1);
 
             const viewport = pageRender.getViewport({ scale: 2.2 });
@@ -363,14 +406,14 @@ Aqui está o código index.html completo com todas essas alterações já implan
             }).promise;
 
             areaPrevia.style.display = 'block';
-            status.innerText = "PDF gerado e baixado com sucesso!";
+
+            // Abre a pergunta Sim ou Não para baixar
+            document.getElementById('modal-download').style.display = 'flex';
         } catch (erro) {
             console.error(erro);
-            status.innerText = "Erro: " + erro.message;
         }
     }
 </script>
 
 </body>
 </html>
-
