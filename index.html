@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel de Edição</title>
-    <!-- Bibliotecas para editar o modelo.pdf e exibir a prévia como imagem -->
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
@@ -37,20 +36,20 @@
             text-align: center;
         }
         .campo {
-            margin-bottom: 14px;
+            margin-bottom: 13px;
         }
         label {
             display: block;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
             color: #475569;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
             text-transform: uppercase;
             letter-spacing: 0.4px;
         }
         input[type="text"], select {
             width: 100%;
-            padding: 11px 13px;
+            padding: 10px 12px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             font-size: 15px;
@@ -62,6 +61,11 @@
             border-color: #16a34a;
             box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
         }
+        .divisor-bloco {
+            border: 0;
+            border-top: 1px dashed #cbd5e1;
+            margin: 14px 0;
+        }
         .linha-dupla {
             display: flex;
             gap: 10px;
@@ -70,6 +74,10 @@
         .campo-nome { flex: 2.3; }
         .campo-crm { flex: 2; }
         .campo-uf { flex: 1; }
+        .campo-rua { flex: 2.4; }
+        .campo-numero { flex: 1; }
+        .campo-bairro { flex: 1; }
+        .campo-cidade { flex: 1; }
 
         button.btn-gerar {
             width: 100%;
@@ -84,12 +92,9 @@
             margin-top: 8px;
             transition: background 0.15s ease;
         }
-        button.btn-gerar:hover {
-            background-color: #15803d;
-        }
-        button.btn-gerar:active {
-            background-color: #166534;
-        }
+        button.btn-gerar:hover { background-color: #15803d; }
+        button.btn-gerar:active { background-color: #166534; }
+
         #status {
             text-align: center;
             font-size: 13px;
@@ -98,7 +103,6 @@
             min-height: 18px;
         }
 
-        /* Área da prévia: começa totalmente oculta */
         #area-previa {
             display: none;
             margin-top: 22px;
@@ -133,9 +137,10 @@
 <div class="painel">
     <h2>Dados do Emitente</h2>
 
+    <!-- 1. Título e Nome -->
     <div class="linha-dupla campo">
         <div class="campo-tratamento">
-            <label for="sexo">Tratamento</label>
+            <label for="sexo">Título</label>
             <select id="sexo">
                 <option value="M">DR.</option>
                 <option value="F">DRA.</option>
@@ -143,31 +148,58 @@
         </div>
         <div class="campo-nome">
             <label for="nome">Nome</label>
-            <input type="text" id="nome" placeholder="Ex: Miguel Emanuel">
+            <input type="text" id="nome" maxlength="42" placeholder="Ex: Alan de Freitas Passos">
         </div>
     </div>
 
+    <hr class="divisor-bloco">
+
+    <!-- 2. CRM e UF -->
     <div class="linha-dupla campo">
         <div class="campo-crm">
             <label for="crm">CRM</label>
-            <input type="text" id="crm" placeholder="Ex: 16628">
+            <input type="text" id="crm" maxlength="12" placeholder="Ex: 13244">
         </div>
         <div class="campo-uf">
             <label for="uf">UF</label>
-            <input type="text" id="uf" placeholder="Ex: CE" maxlength="2">
+            <input type="text" id="uf" maxlength="2" placeholder="Ex: MG">
         </div>
     </div>
 
+    <!-- 3. Rua e Número -->
+    <div class="linha-dupla campo">
+        <div class="campo-rua">
+            <label for="rua">Rua</label>
+            <input type="text" id="rua" maxlength="42" placeholder="Ex: Rua Aquerber Aristides Saliba">
+        </div>
+        <div class="campo-numero">
+            <label for="numero">Número</label>
+            <input type="text" id="numero" maxlength="8" placeholder="Ex: 41">
+        </div>
+    </div>
+
+    <!-- 4. Bairro e Cidade -->
+    <div class="linha-dupla campo">
+        <div class="campo-bairro">
+            <label for="bairro">Bairro</label>
+            <input type="text" id="bairro" maxlength="25" placeholder="Ex: Centro">
+        </div>
+        <div class="campo-cidade">
+            <label for="cidade">Cidade</label>
+            <input type="text" id="cidade" maxlength="25" placeholder="Ex: Betim">
+        </div>
+    </div>
+
+    <!-- 5. CEP -->
     <div class="campo">
-        <label for="endereco">Endereço</label>
-        <input type="text" id="endereco" placeholder="Ex: Rua Albuquerque de Jesus, 41">
+        <label for="cep">CEP</label>
+        <input type="text" id="cep" maxlength="10" placeholder="Ex: 32600-20">
     </div>
 
     <button type="button" class="btn-gerar" onclick="gerarPrevia()">GERAR PRÉVIA</button>
     <div id="status"></div>
 </div>
 
-<!-- Só aparece depois de clicar no botão -->
 <div id="area-previa">
     <p>Resultado no Modelo</p>
     <canvas id="canvas-previa"></canvas>
@@ -176,14 +208,26 @@
 <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    function formatarNome(texto) {
+    function formatarTextoCapitalizado(texto) {
+        const particulas = new Set(['de', 'da', 'do', 'dos', 'das', 'e']);
         return texto
             .trim()
             .toLowerCase()
             .split(/\s+/)
             .filter(Boolean)
-            .map(p => p.charAt(0).toUpperCase() + p.slice(1))
+            .map((palavra, idx) => {
+                if (idx > 0 && particulas.has(palavra)) return palavra;
+                return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+            })
             .join(' ');
+    }
+
+    function ajustarFonteParaCaber(fonte, texto, tamanhoInicial, tamanhoMinimo, larguraMaxima) {
+        let tamanho = tamanhoInicial;
+        while (fonte.widthOfTextAtSize(texto, tamanho) > larguraMaxima && tamanho > tamanhoMinimo) {
+            tamanho -= 0.25;
+        }
+        return tamanho;
     }
 
     async function gerarPrevia() {
@@ -192,103 +236,113 @@
         status.innerText = "Aplicando dados no modelo...";
 
         try {
-            // 1. Carrega o modelo.pdf real do repositório
-            const resposta = await fetch('./modelo.pdf');
+            let resposta = await fetch('./Modelo.pdf?v=' + Date.now());
             if (!resposta.ok) {
-                throw new Error("Não encontrei o arquivo modelo.pdf no repositório.");
+                resposta = await fetch('./modelo.pdf?v=' + Date.now());
             }
-            const pdfBytesOriginais = await resposta.arrayBuffer();
+            if (!resposta.ok) {
+                throw new Error("Não encontrei o arquivo Modelo.pdf no repositório.");
+            }
 
-            // 2. Edita o PDF na memória
+            const pdfBytesOriginais = await resposta.arrayBuffer();
             const pdfDoc = await PDFLib.PDFDocument.load(pdfBytesOriginais);
             const pagina = pdfDoc.getPages()[0];
             const { width, height } = pagina.getSize();
 
+            // 1. Título + Nome
             const sexo = document.getElementById('sexo').value;
             const prefixo = sexo === 'F' ? 'DRA.' : 'DR.';
             const nomeDigitado = document.getElementById('nome').value;
-            const nomeFormatado = nomeDigitado ? formatarNome(nomeDigitado) : 'Alan de Freitas Passos';
+            const nomeFormatado = nomeDigitado ? formatarTextoCapitalizado(nomeDigitado) : 'Alan de Freitas Passos';
             const nomeCompleto = `${prefixo} ${nomeFormatado}`;
 
+            // 2. CRM + UF
             const crm = document.getElementById('crm').value.trim() || '13244';
             const uf = (document.getElementById('uf').value.trim() || 'MG').toUpperCase();
             const textoCrm = `CRM - ${crm} - ${uf}`;
 
-            const endereco = document.getElementById('endereco').value.trim() || 'Rua Aquerber Aristides Saliba, 41 , Centro, Betim - MG - CEP 32600-20';
+            // 3. Rua + Número (monta igual ao original: "Rua ..., 41 ,")
+            let rua = document.getElementById('rua').value.trim();
+            if (rua) {
+                rua = formatarTextoCapitalizado(rua);
+                if (!/^(rua|av|avenida|travessa|tv|praça|praca|alameda|rodovia|estrada)\b/i.test(rua)) {
+                    rua = `Rua ${rua}`;
+                }
+            } else {
+                rua = 'Rua Aquerber Aristides Saliba';
+            }
+            const numero = document.getElementById('numero').value.trim() || '41';
+            const linhaEndereco1 = `${rua}, ${numero} ,`;
+
+            // 4. Bairro + Cidade + UF + CEP (monta igual ao original: "Centro, Betim - MG - CEP 32600-20")
+            const bairroRaw = document.getElementById('bairro').value.trim();
+            const cidadeRaw = document.getElementById('cidade').value.trim();
+            const cepRaw = document.getElementById('cep').value.trim();
+
+            const bairro = bairroRaw ? formatarTextoCapitalizado(bairroRaw) : 'Centro';
+            const cidade = cidadeRaw ? formatarTextoCapitalizado(cidadeRaw) : 'Betim';
+            const cep = cepRaw || '32600-20';
+
+            const linhaEndereco2 = `${bairro}, ${cidade} - ${uf} - CEP ${cep}`;
 
             const fonteNegrito = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-            const fonteNormal = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+            const corTexto = PDFLib.rgb(0.06, 0.06, 0.06);
 
-            // 3. Limpa apenas a área interna do quadro Identificação do Emitente
-            pagina.drawRectangle({
-                x: 42,
-                y: height - 195,
-                width: 255,
-                height: 85,
-                color: PDFLib.rgb(1, 1, 1),
-            });
+            // Centro e largura útil da caixa "IDENTIFICAÇÃO DO EMITENTE"
+            const centroX = width * 0.295;
+            const larguraInternaMax = width * 0.415;
 
-            // 4. Escreve os novos dados centralizados no quadro
-            const larguraNome = fonteNegrito.widthOfTextAtSize(nomeCompleto, 12.5);
-            const centroQuadro = 169;
+            // Desenha o Nome na parte superior da caixa
+            const yNome = height * 0.822;
+            const tamNome = ajustarFonteParaCaber(fonteNegrito, nomeCompleto, width * 0.024, width * 0.014, larguraInternaMax);
+            const largNome = fonteNegrito.widthOfTextAtSize(nomeCompleto, tamNome);
 
             pagina.drawText(nomeCompleto, {
-                x: Math.max(46, centroQuadro - (larguraNome / 2)),
-                y: height - 130,
-                size: 12.5,
+                x: centroX - (largNome / 2),
+                y: yNome,
+                size: tamNome,
                 font: fonteNegrito,
-                color: PDFLib.rgb(0, 0, 0),
+                color: corTexto,
             });
 
-            const larguraCrm = fonteNegrito.widthOfTextAtSize(textoCrm, 9.5);
-            pagina.drawText(textoCrm, {
-                x: Math.max(46, centroQuadro - (larguraCrm / 2)),
-                y: height - 150,
-                size: 9.5,
-                font: fonteNegrito,
-                color: PDFLib.rgb(0.1, 0.1, 0.1),
-            });
+            // Desenha o bloquinho unido (CRM + Rua/Número + Bairro/Cidade/UF/CEP)
+            const tamBlocoInferior = width * 0.016;
+            const entrelinha = width * 0.021;
+            const yCrm = height * 0.785;
+            const yEnd1 = yCrm - entrelinha;
+            const yEnd2 = yEnd1 - entrelinha;
 
-            // Quebra o endereço em até 2 linhas se for comprido para não sair da caixa
-            const palavras = endereco.split(' ');
-            let linha1 = '';
-            let linha2 = '';
-            for (const palavra of palavras) {
-                if ((linha1 + ' ' + palavra).trim().length <= 36) {
-                    linha1 = (linha1 + ' ' + palavra).trim();
-                } else {
-                    linha2 = (linha2 + ' ' + palavra).trim();
-                }
-            }
+            const linhasBlocoInferior = [
+                { texto: textoCrm, y: yCrm },
+                { texto: linhaEndereco1, y: yEnd1 },
+                { texto: linhaEndereco2, y: yEnd2 }
+            ];
 
-            const larguraEnd1 = fonteNormal.widthOfTextAtSize(linha1, 9);
-            pagina.drawText(linha1, {
-                x: Math.max(46, centroQuadro - (larguraEnd1 / 2)),
-                y: height - 166,
-                size: 9,
-                font: fonteNormal,
-                color: PDFLib.rgb(0.15, 0.15, 0.15),
-            });
+            for (const item of linhasBlocoInferior) {
+                const tamAjustado = ajustarFonteParaCaber(
+                    fonteNegrito,
+                    item.texto,
+                    tamBlocoInferior,
+                    width * 0.0105,
+                    larguraInternaMax
+                );
+                const largTexto = fonteNegrito.widthOfTextAtSize(item.texto, tamAjustado);
 
-            if (linha2) {
-                const larguraEnd2 = fonteNormal.widthOfTextAtSize(linha2, 9);
-                pagina.drawText(linha2, {
-                    x: Math.max(46, centroQuadro - (larguraEnd2 / 2)),
-                    y: height - 178,
-                    size: 9,
-                    font: fonteNormal,
-                    color: PDFLib.rgb(0.15, 0.15, 0.15),
+                pagina.drawText(item.texto, {
+                    x: centroX - (largTexto / 2),
+                    y: item.y,
+                    size: tamAjustado,
+                    font: fonteNegrito,
+                    color: corTexto,
                 });
             }
 
-            // 5. Renderiza o PDF editado na tela sem baixar
+            // Renderiza a prévia na tela sem baixar
             const pdfEditadoBytes = await pdfDoc.save();
-            const loadingTask = pdfjsLib.getDocument({ data: pdfEditadoBytes });
-            const pdfRender = await loadingTask.promise;
+            const pdfRender = await pdfjsLib.getDocument({ data: pdfEditadoBytes }).promise;
             const pageRender = await pdfRender.getPage(1);
 
-            const escala = 2; // Alta nitidez na tela do celular
-            const viewport = pageRender.getViewport({ scale: escala });
+            const viewport = pageRender.getViewport({ scale: 2.2 });
             const canvas = document.getElementById('canvas-previa');
             const context = canvas.getContext('2d');
 
